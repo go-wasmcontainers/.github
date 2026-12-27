@@ -10,7 +10,8 @@ A container here is a `wasip1/wasm` module: the image is an OCI image with
 `os=wasip1` and `arch=wasm`, and the engine runs it with
 [wazero](https://wazero.io) instead of a Linux kernel. The engine is the
 `wctrd` daemon and its command line is `wctr`; `wctrd` listens on
-`/var/run/wctr.sock` (`WCTR_HOST` points elsewhere) and serves a subset of the
+`/var/run/wctr.sock` by default (`-H` changes that, and `WCTR_HOST` points
+`wctr`, not the daemon, at it) and serves a subset of the
 Docker Engine API, which other API clients can use. The same engine runs inside
 a browser tab, which makes a lab a web page rather than a virtual machine to
 provision: **[try it in your browser](https://go-wasmcontainers.github.io/playground/)**.
@@ -29,17 +30,27 @@ has networking (sockets, DNS by container name, networks with aliases, several
 networks per container, a class network through the relay) and the WASIX
 process subset behind `sh`, pipelines and shell-form `RUN`.
 
-`wctr` is a module of its own, so install it and the daemon with two commands:
+`wctr` is a module of its own, so install it and the daemon with two `go
+install` commands (Go 1.27.4 or later), then start the daemon and run a
+container. The default socket, in `/var/run`, fails with "permission denied"
+for an ordinary user (on macOS too), so pass `-H` a path you can write:
 
 ```sh
 go install github.com/go-wasmcontainers/engine/cmd/wctr@latest
 go install github.com/go-wasmcontainers/engine/cmd/wctrd@latest
+export WCTR_HOST=unix://$HOME/wctr.sock
+wctrd -H "$WCTR_HOST" &
+wctr pull ghcr.io/go-wasmcontainers/shell:latest
+wctr run --rm ghcr.io/go-wasmcontainers/shell:latest sh -c 'echo hello | cat'
 ```
+
+Upgrading from v0.53.3 or earlier? Stop the running `wctrd` first and wait
+until it has exited: see [One `wctrd` per data root](https://go-wasmcontainers.github.io/docs/latest/commands/#one-wctrd-per-data-root).
+More in [Getting started](https://go-wasmcontainers.github.io/docs/latest/getting-started/).
 
 The playground runs a dashboard and `wctr` in a tab with no server, with
 networking, Join class, wasi-nn, GPU surfaces, WASIX and a shell image. It
-works offline and keeps its images and containers across reloads. The shell's
-base image is public: `wctr pull ghcr.io/go-wasmcontainers/shell:latest`.
+works offline and keeps its images and containers across reloads.
 
 What is planned and not shipped is on the
 [roadmap](https://go-wasmcontainers.github.io/docs/latest/roadmap/).
@@ -54,7 +65,7 @@ What is planned and not shipped is on the
 | [**build**](https://github.com/go-wasmcontainers/build) | `wctr build`: images from a Containerfile, with shell-form `RUN`; built into `wctr` |
 | [**compose**](https://github.com/go-wasmcontainers/compose) | `wctr compose`: multi-container applications from Compose files in YAML, JSON or HCL2, with service-name networking, published ports, restart policies and health checks; built into `wctr` |
 | [**shell**](https://github.com/go-wasmcontainers/shell) | a POSIX shell for WASI containers and its base image with the coreutils |
-| [**gpu**](https://github.com/go-wasmcontainers/gpu) | wasi-nn, wasi:webgpu compute and rendering, on WebGPU in the browser and on the CPU natively |
+| [**gpu**](https://github.com/go-wasmcontainers/gpu) | wasi-nn on the CPU and on WebGPU; wasi:webgpu compute and rendering to surfaces, in the browser |
 | [**llm**](https://github.com/go-wasmcontainers/llm) | a small-LLM inference library in Go for WASI containers |
 | [**dashboard**](https://github.com/go-wasmcontainers/dashboard) | a graphical dashboard for the engine (containers, images, volumes, networks and a `wctr` terminal), built with go-widgets, in the browser; [live demo](https://go-wasmcontainers.github.io/dashboard/) |
 | [**docs**](https://github.com/go-wasmcontainers/docs) | the documentation site (Hugo + Hextra), served at [/docs/](https://go-wasmcontainers.github.io/docs/) |
