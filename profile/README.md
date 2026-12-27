@@ -31,16 +31,21 @@ networks per container, a class network through the relay) and the WASIX
 process subset behind `sh`, pipelines and shell-form `RUN`.
 
 `wctr` is a module of its own, so install it and the daemon with two `go
-install` commands (Go 1.27.4 or later), then start the daemon and run a
-container. The default socket, in `/var/run`, fails with "permission denied"
-for an ordinary user (on macOS too), so pass `-H` a path you can write:
+install` commands (Go 1.27.4 or later), with `$(go env GOPATH)/bin` on your
+`PATH`, then start the daemon. The default socket, in `/var/run`, fails with
+"permission denied" for an ordinary user (on macOS too), so pass `-H` a path
+you can write:
 
 ```sh
 go install github.com/go-wasmcontainers/engine/cmd/wctr@latest
 go install github.com/go-wasmcontainers/engine/cmd/wctrd@latest
 export WCTR_HOST=unix://$HOME/wctr.sock
 wctrd -H "$WCTR_HOST" &
-wctr pull ghcr.io/go-wasmcontainers/shell:latest
+```
+
+Once it prints `listening on`, run a container:
+
+```sh
 wctr run --rm ghcr.io/go-wasmcontainers/shell:latest sh -c 'echo hello | cat'
 ```
 
